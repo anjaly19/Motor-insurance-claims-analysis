@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Motor claims 2021–2025</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#f2f4f6;--card:#fff;--ink:#16222c;--mut:#5d6b78;--ac:#0e6a8c;--hi:#c4472b;--line:#d8dee4;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171d;--card:#18222b;--ink:#e6ecf1;--mut:#93a2af;--ac:#4cb3d8;--hi:#ff8266;--line:#2c3945;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10171d;--card:#18222b;--ink:#e6ecf1;--mut:#93a2af;--ac:#4cb3d8;--hi:#ff8266;--line:#2c3945;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:32px 20px 48px}
+h1{font:700 clamp(26px,4vw,38px)/1.15 "Source Serif 4",Georgia,serif;margin:0 0 8px;max-width:20em}
+.sub{color:var(--mut);margin:0 0 28px;max-width:60ch}
+.kpis{display:flex;flex-wrap:wrap;gap:12px 36px;margin:0 0 28px;padding:0 0 20px;border-bottom:1px solid var(--line)}
+.kpis div{min-width:150px}.kpis b{display:block;font:600 26px "Source Serif 4",Georgia,serif}.kpis span{color:var(--mut);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+section{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px 18px}
+h2{font:600 16px "Source Serif 4",Georgia,serif;margin:0 0 2px}section p{margin:0 0 10px;color:var(--mut);font-size:13px}
+svg{width:100%;height:auto;display:block}text{fill:var(--mut);font:11px "IBM Plex Sans",sans-serif}.v{fill:var(--ink);font-weight:500}
+footer{margin-top:24px;color:var(--mut);font-size:12px;max-width:70ch}
+</style></head><body><main>
+<h1>Each policy now costs 45% more in claims than in 2021</h1>
+<p class="sub">Motor claims, 2021–2025. Claims are slightly more frequent, and each one costs a lot more. Young drivers, Dublin and injury claims drive most of the pressure.</p>
+<div class="kpis" id="k"></div>
+<div class="grid">
+<section style="grid-column:1/-1"><h2>Frequency and average cost, indexed to 2021 = 100</h2><p>Average claim cost rose every year. Frequency jumped in 2024.</p><div id="c1"></div></section>
+<section><h2>Claims per 100 policy-years, by age</h2><p>18–24s claim about 2.5 times as often as 40–59s.</p><div id="c2"></div></section>
+<section><h2>Claims per 100 policy-years, by region</h2><p>Dublin is 60% above rural areas.</p><div id="c3"></div></section>
+<section><h2>Share of claims cost, by type</h2><p>Injury is 6% of claims but 23% of cost.</p><div id="c4"></div></section>
+<section><h2>Claims by month, vs monthly average</h2><p>December claims run 46% above average; summer about 22% below.</p><div id="c5"></div></section>
+</div>
+<footer>Synthetic data generated for this project, cleaned with SQL and analysed with Pandas. 5,228 raw claim rows; 278 removed (duplicates, zero or missing amounts, impossible dates). Frequency = claims per 100 policy-years of exposure. Dublin theft claims doubled from 44 in 2023 to 94 in 2024.</footer>
+</main><script>
+const R=__DATA__;const E=(n,a,c)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',n);for(const k in a)e.setAttribute(k,a[k]);if(c)e.textContent=c;return e};
+const fmt=n=>n.toLocaleString('en-IE',{maximumFractionDigits:0});
+const y=R.year,f0=y.freq[0],s0=y.avg[0];
+document.getElementById('k').innerHTML=[['€'+fmt(y.cost_per_policy[4]),'claims cost per policy-year, 2025 (€'+fmt(y.cost_per_policy[0])+' in 2021)'],['+'+Math.round((y.avg[4]/s0-1)*100)+'%','average claim cost since 2021'],['+'+Math.round((y.freq[4]/f0-1)*100)+'%','claim frequency since 2021'],['€'+(R.total/1e6).toFixed(1)+'m','total paid, 2021–2025']].map(a=>`<div><b>${a[0]}</b><span>${a[1]}</span></div>`).join('');
+function bars(id,labels,vals,o={}){const W=460,rh=30,H=labels.length*rh+8,s=E('svg',{viewBox:`0 0 ${W} ${H}`,role:'img'}),m=Math.max(...vals);
+labels.forEach((l,i)=>{const w=vals[i]/m*(W-190),t=i*rh+4;s.append(E('text',{x:0,y:t+17},l),E('rect',{x:100,y:t+3,width:w,height:18,rx:2,fill:o.hi&&o.hi(i)?'var(--hi)':'var(--ac)'}),E('text',{x:106+w,y:t+17,class:'v'},o.f?o.f(vals[i]):vals[i].toFixed(1)))});document.getElementById(id).append(s)}
+bars('c2',R.age.age_band,R.age.freq,{hi:i=>i==0});
+const ro=[...R.region.region.keys()].sort((a,b)=>R.region.freq[b]-R.region.freq[a]);
+bars('c3',ro.map(i=>R.region.region[i]),ro.map(i=>R.region.freq[i]),{hi:i=>i==0});
+const to=[...R.type.claim_type.keys()].sort((a,b)=>R.type.total[b]-R.type.total[a]),tt=R.type.total.reduce((a,b)=>a+b);
+bars('c4',to.map(i=>R.type.claim_type[i]),to.map(i=>R.type.total[i]/tt*100),{f:v=>v.toFixed(0)+'%',hi:i=>to[i]==R.type.claim_type.indexOf('Injury')});
+// seasonality columns
+(()=>{const W=460,H=170,s=E('svg',{viewBox:`0 0 ${W} ${H}`,role:'img'}),mo='JFMAMJJASOND';R.season.forEach((v,i)=>{const h=v*80,x=i*38+8;s.append(E('rect',{x,y:140-h,width:28,height:h,rx:2,fill:v>1?'var(--hi)':'var(--ac)'}),E('text',{x:x+14,y:154,'text-anchor':'middle'},mo[i]),E('text',{x:x+14,y:134-h,'text-anchor':'middle',class:'v'},Math.round(v*100)))});s.append(E('line',{x1:0,x2:W,y1:60,y2:60,stroke:'var(--mut)','stroke-dasharray':'3 3'}));document.getElementById('c5').append(s)})();
+// indexed lines
+(()=>{const W=940,H=240,L=40,s=E('svg',{viewBox:`0 0 ${W} ${H}`,role:'img'}),X=i=>L+i*(W-L-120)/4,Y=v=>200-(v-95)/(135-95)*170;
+[100,110,120,130].forEach(g=>s.append(E('line',{x1:L,x2:W-110,y1:Y(g),y2:Y(g),stroke:'var(--line)'}),E('text',{x:0,y:Y(g)+4},g)));
+y.year.forEach((v,i)=>s.append(E('text',{x:X(i),y:224,'text-anchor':'middle'},v)));
+[['Average claim cost',y.avg.map(v=>v/s0*100),'var(--hi)'],['Claims per policy',y.freq.map(v=>v/f0*100),'var(--ac)']].forEach(([n,d,c])=>{s.append(E('polyline',{points:d.map((v,i)=>X(i)+','+Y(v)).join(' '),fill:'none',stroke:c,'stroke-width':2.5}));d.forEach((v,i)=>s.append(E('circle',{cx:X(i),cy:Y(v),r:3.5,fill:c})));s.append(E('text',{x:X(4)+10,y:Y(d[4])+4,class:'v'},n+' '+Math.round(d[4])))});
+document.getElementById('c1').append(s)})();
+</script></body></html>
